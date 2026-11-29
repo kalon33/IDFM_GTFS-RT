@@ -32,6 +32,8 @@ If you want to **directly get feeds messages online**, you can use my **own HTTP
 
 > #### GTFS-RT Trip Updates : http://gtfsidfm.clarifygdps.com/gtfs-rt-trips-idfm
 
+> #### GTFS-RT Vehicle Positions : http://gtfsidfm.clarifygdps.com/gtfs-rt-vehicles-idfm
+
 > #### GTFS-RT Alerts : http://gtfsidfm.clarifygdps.com/gtfs-rt-alerts-idfm
 
 > #### Enriched GTFS Static : http://gtfsidfm.clarifygdps.com/gtfs
@@ -45,6 +47,7 @@ If you want to **directly get feeds messages online**, you can use my **own HTTP
 - 📊 **Trip Matching**: Intelligent matching of real-time data with scheduled GTFS trips
 - 🗄️ **SQLite Database**: Local GTFS data storage for fast access
 - ⚡ **High Performance**: Optimized for handling large transit networks
+- 🚃 **Vehicle Positions & Train Composition**: `gtfs-rt-vehicles-idfm` feed with vehicle locations interpolated between stops along the GTFS line shapes from the real-time estimated times, and the experimental `multi_carriage_details` field publishing one entry per carriage of the line's trains (train length from the IDFM open-data `positionnement-dans-la-rame` referential)
 - 🚉 **Platform/Track Assignment**: Real-time platform codes via `stop_time_properties.assigned_stop_id` sourced from SIRI Lite `ExpectedQuayRef`, included directly in the main trip updates feed
 - 🗺️ **Enriched GTFS Static**: `stops.txt` enriched with `platform_code` and missing quay stops created from IDFM open-data
 - 🛗 **Elevator Pathways**: `pathways.txt` generated with elevator connections (pathway_mode=5) from IDFM `etat-des-ascenseurs` open-data

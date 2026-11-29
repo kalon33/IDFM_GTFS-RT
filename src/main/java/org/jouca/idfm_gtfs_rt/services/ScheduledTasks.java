@@ -11,6 +11,7 @@ import org.jouca.idfm_gtfs_rt.fetchers.GTFSFetcher;
 import org.jouca.idfm_gtfs_rt.fetchers.SourceFingerprint;
 import org.jouca.idfm_gtfs_rt.finders.TripFinder;
 import org.jouca.idfm_gtfs_rt.generator.AlertGenerator;
+import org.jouca.idfm_gtfs_rt.generator.VehiclePositionGenerator;
 import org.jouca.idfm_gtfs_rt.generator.TripUpdateGenerator;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -57,6 +58,12 @@ public class ScheduledTasks {
      */
     @Autowired
     private AlertGenerator alertGenerator;
+
+    /**
+     * Generator for the GTFS-RT vehicle positions feed derived from the trip updates.
+     */
+    @Autowired
+    private VehiclePositionGenerator vehiclePositionGenerator;
 
     /**
      * Environment configuration loader for accessing environment variables and configuration settings.
@@ -234,6 +241,10 @@ public class ScheduledTasks {
                 System.out.println("[Trips] Generating GTFS-RT...");
                 gtfsrtGenerator.generateGTFSRT();
                 System.out.println("[Trips] GTFS-RT generated !");
+
+                System.out.println("[Vehicles] Generating GTFS-RT...");
+                vehiclePositionGenerator.generateGTFSRT();
+                System.out.println("[Vehicles] GTFS-RT generated !");
             } catch (Exception e) {
                 logger.error("Error generating trip updates GTFS-RT: {}", e.getMessage(), e);
             } finally {
