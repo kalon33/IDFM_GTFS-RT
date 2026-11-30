@@ -117,6 +117,24 @@ public class TripFinder {
     }
 
     /**
+     * Swaps the connection pool to an arbitrary SQLite database (unit tests only: points the
+     * static pool at {@code jdbc:sqlite:<dbPath>} and clears the query caches). Call
+     * {@link #reloadDataSource()} afterwards to restore the configured GTFS database.
+     */
+    public static synchronized void useTestDatabase(String dbPath) throws Exception {
+        BasicDataSource ds = new BasicDataSource();
+        ds.setUrl("jdbc:sqlite:" + dbPath);
+        ds.setUsername("");
+        ds.setPassword("");
+        BasicDataSource old = dataSource;
+        dataSource = ds;
+        if (old != null) {
+            old.close();
+        }
+        clearQueryCaches();
+    }
+
+    /**
      * Clears every cache populated from database query results, so the next lookup reflects the
      * current {@link #dataSource} rather than data cached from before the last
      * {@link #reloadDataSource()}.

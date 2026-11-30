@@ -1712,13 +1712,17 @@ public class TripUpdateGenerator {
      * trip. An entity without features removes any previously recorded entry so the map
      * always reflects the latest cycle's data.
      */
-    private static void recordVehicleFeature(String tripId, JsonNode entity) {
+    static void recordVehicleFeature(String tripId, JsonNode entity) {
         String features = "";
         JsonNode featureRefs = entity == null ? null : entity.get("VehicleFeatureRef");
         if (featureRefs != null && featureRefs.isArray()) {
             List<String> values = new ArrayList<>();
             for (JsonNode featureRef : featureRefs) {
-                String value = featureRef.path(FIELD_VALUE).asText(null);
+                // SIRI-Lite publishes VehicleFeatureRef either as plain strings
+                // ("longTrain") or as {"value": "longTrain"} objects.
+                String value = featureRef.isTextual()
+                        ? featureRef.asText(null)
+                        : featureRef.path(FIELD_VALUE).asText(null);
                 if (value != null && !value.isBlank()) values.add(value);
             }
             features = String.join(",", values);
