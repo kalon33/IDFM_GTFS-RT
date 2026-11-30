@@ -117,6 +117,24 @@ public class TripFinder {
     }
 
     /**
+     * Swaps the connection pool to an arbitrary SQLite database (unit tests only: points the
+     * static pool at {@code jdbc:sqlite:<dbPath>} and clears the query caches). Call
+     * {@link #reloadDataSource()} afterwards to restore the configured GTFS database.
+     */
+    public static synchronized void useTestDatabase(String dbPath) throws Exception {
+        BasicDataSource ds = new BasicDataSource();
+        ds.setUrl("jdbc:sqlite:" + dbPath);
+        ds.setUsername("");
+        ds.setPassword("");
+        BasicDataSource old = dataSource;
+        dataSource = ds;
+        if (old != null) {
+            old.close();
+        }
+        clearQueryCaches();
+    }
+
+    /**
      * Clears every cache populated from database query results, so the next lookup reflects the
      * current {@link #dataSource} rather than data cached from before the last
      * {@link #reloadDataSource()}.
@@ -128,6 +146,10 @@ public class TripFinder {
         stopSequencesCache.clear();
         parentStationChildrenCache.clear();
         findTripCache.clear();
+        routeShortNameCache.clear();
+        tripShapeIdCache.clear();
+        stopLocationCache.clear();
+        shapePointsCache.clear();
         findTripForSingleStopCache.clear();
     }
 
@@ -1227,6 +1249,120 @@ public class TripFinder {
     }
 
     /**
+     * Location (name + coordinates) of a GTFS stop, as needed to place vehicles on the map.
+     */
+    public record StopLocation(String stopId, String stopName, double lat, double lon) {}
+
+    /**
+     * A single point of a GTFS shape ({@code shapes.txt}), in shape point order.
+     */
+    public record ShapePoint(double lat, double lon) {}
+
+    /**
+     * Returns the {@code route_short_name} of the given route (e.g. "9" for métro line 9).
+     */
+    public static String getRouteShortName(String routeId) {
+        if (routeId == null || routeId.isEmpty()) return null;
+        String cached = routeShortNameCache.get(routeId);
+        if (cached != null) return cached;
+        String query = "SELECT route_short_name FROM routes WHERE route_id = ?";
+        try (Connection conn = dataSource.getConnection();
+             PreparedStatement stmt = conn.prepareStatement(query)) {
+            stmt.setString(1, routeId);
+            try (ResultSet rs = stmt.executeQuery()) {
+                if (rs.next()) {
+                    String shortName = rs.getString("route_short_name");
+                    routeShortNameCache.put(routeId, shortName);
+                    return shortName;
+                }
+            }
+        } catch (SQLException e) {
+            logger.warn("Error getting route short name for route: {}", routeId, e);
+        }
+        return null;
+    }
+
+    /**
+     * Returns the {@code shape_id} of the given trip, or null when the trip or its shape is unknown.
+     */
+    public static String getShapeIdForTrip(String tripId) {
+        if (tripId == null || tripId.isEmpty()) return null;
+        String cached = tripShapeIdCache.get(tripId);
+        if (cached != null) return cached;
+        String query = "SELECT shape_id FROM trips WHERE trip_id = ?";
+        try (Connection conn = dataSource.getConnection();
+             PreparedStatement stmt = conn.prepareStatement(query)) {
+            stmt.setString(1, tripId);
+            try (ResultSet rs = stmt.executeQuery()) {
+                if (rs.next()) {
+                    String shapeId = rs.getString("shape_id");
+                    tripShapeIdCache.put(tripId, shapeId);
+                    return shapeId;
+                }
+            }
+        } catch (SQLException e) {
+            logger.warn("Error getting shape id for trip: {}", tripId, e);
+        }
+        return null;
+    }
+
+    /**
+     * Returns the location (name and WGS84 coordinates) of a stop, or null when unknown.
+     */
+    public static StopLocation getStopLocation(String stopId) {
+        if (stopId == null || stopId.isEmpty()) return null;
+        StopLocation cached = stopLocationCache.get(stopId);
+        if (cached != null) return cached;
+        String query = "SELECT stop_name, stop_lat, stop_lon FROM stops WHERE stop_id = ?";
+        try (Connection conn = dataSource.getConnection();
+             PreparedStatement stmt = conn.prepareStatement(query)) {
+            stmt.setString(1, stopId);
+            try (ResultSet rs = stmt.executeQuery()) {
+                if (rs.next()) {
+                    StopLocation location = new StopLocation(
+                            stopId,
+                            rs.getString("stop_name"),
+                            rs.getDouble("stop_lat"),
+                            rs.getDouble("stop_lon"));
+                    stopLocationCache.put(stopId, location);
+                    return location;
+                }
+            }
+        } catch (SQLException e) {
+            logger.warn("Error getting location for stop: {}", stopId, e);
+        }
+        return null;
+    }
+
+    /**
+     * Returns the ordered points of a GTFS shape, or an empty list when the shape (or the
+     * {@code shapes} table) does not exist.
+     */
+    public static List<ShapePoint> getShapePoints(String shapeId) {
+        if (shapeId == null || shapeId.isEmpty()) return List.of();
+        List<ShapePoint> cached = shapePointsCache.get(shapeId);
+        if (cached != null) return cached;
+        String query = "SELECT shape_pt_lat, shape_pt_lon FROM shapes WHERE shape_id = ? ORDER BY shape_pt_sequence";
+        List<ShapePoint> points = new ArrayList<>();
+        try (Connection conn = dataSource.getConnection();
+             PreparedStatement stmt = conn.prepareStatement(query)) {
+            stmt.setString(1, shapeId);
+            try (ResultSet rs = stmt.executeQuery()) {
+                while (rs.next()) {
+                    points.add(new ShapePoint(rs.getDouble("shape_pt_lat"), rs.getDouble("shape_pt_lon")));
+                }
+            }
+            List<ShapePoint> immutable = List.copyOf(points);
+            shapePointsCache.put(shapeId, immutable);
+            return immutable;
+        } catch (SQLException e) {
+            logger.warn("Error getting shape points for shape: {}", shapeId, e);
+            shapePointsCache.put(shapeId, List.of());
+            return List.of();
+        }
+    }
+
+    /**
      * Builds a reverse mapping from SIRI stop codes to GTFS stop IDs for all stops in a trip.
      *
      * <p>Unlike {@link #resolveStopId}, which looks up an arbitrary stop code globally in the
@@ -1558,6 +1694,18 @@ public class TripFinder {
     
     /** Cache for stop times by trip (tripId -> list of stop time data strings) */
     private static final ConcurrentHashMap<String, List<String>> allStopTimesCache = new ConcurrentHashMap<>();
+
+    /** Cache for route_id -> route_short_name lookups. */
+    private static final ConcurrentHashMap<String, String> routeShortNameCache = new ConcurrentHashMap<>();
+
+    /** Cache for trip_id -> shape_id lookups. */
+    private static final ConcurrentHashMap<String, String> tripShapeIdCache = new ConcurrentHashMap<>();
+
+    /** Cache for stop_id -> stop location (name and coordinates). */
+    private static final ConcurrentHashMap<String, StopLocation> stopLocationCache = new ConcurrentHashMap<>();
+
+    /** Cache for shape_id -> ordered shape points (empty list when the shape is missing). */
+    private static final ConcurrentHashMap<String, List<ShapePoint>> shapePointsCache = new ConcurrentHashMap<>();
     
     /**
      * Cache for stop sequences by trip and stop.

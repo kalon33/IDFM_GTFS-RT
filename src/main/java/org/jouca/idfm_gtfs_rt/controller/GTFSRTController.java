@@ -109,6 +109,25 @@ public class GTFSRTController {
     }
 
     /**
+     * Retrieves the GTFS-RT vehicle positions feed file for IDFM.
+     *
+     * <p>This endpoint serves the Protocol Buffer file containing real-time vehicle positions
+     * for the IDFM transit network. Vehicle locations are interpolated between stops along the
+     * GTFS line shapes from the real-time estimated times of the trip updates feed, and the train
+     * composition is published through the experimental {@code multi_carriage_details} field
+     * (one entry per carriage, based on the IDFM open-data
+     * {@code positionnement-dans-la-rame} referential).</p>
+     *
+     * @return ResponseEntity containing the binary content of the GTFS-RT vehicle positions file
+     *         with HTTP status 200 (OK), or HTTP status 404 (NOT_FOUND) if the file doesn't exist
+     * @throws Exception if there's an error reading the file from the filesystem
+     */
+    @GetMapping("/gtfs-rt-vehicles-idfm")
+    public ResponseEntity<byte[]> getGtfsRtVehicleFile() throws Exception {
+        return serveFeed(Paths.get("gtfs-rt-vehicles-idfm.pb"));
+    }
+
+    /**
      * Retrieves specific trip entities by their trip IDs.
      * 
      * <p>This endpoint accepts a comma-separated list of trip IDs and returns the corresponding

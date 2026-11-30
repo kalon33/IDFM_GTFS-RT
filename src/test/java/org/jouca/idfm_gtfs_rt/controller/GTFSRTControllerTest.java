@@ -23,6 +23,7 @@ class GTFSRTControllerTest {
     private GTFSRTController controller;
     private Path testAlertsFile;
     private Path testTripsFile;
+    private Path testVehiclesFile;
     private Path testEntitiesFile;
     private Path testSiriLiteFile;
 
@@ -33,11 +34,13 @@ class GTFSRTControllerTest {
         // Create test files with sample data
         testAlertsFile = Paths.get("gtfs-rt-alerts-idfm.pb");
         testTripsFile = Paths.get("gtfs-rt-trips-idfm.pb");
+        testVehiclesFile = Paths.get("gtfs-rt-vehicles-idfm.pb");
         testEntitiesFile = Paths.get("entities_trips.json");
         testSiriLiteFile = Paths.get("sirilite_data.json");
         
         Files.write(testAlertsFile, "test alert data".getBytes());
         Files.write(testTripsFile, "test trip data".getBytes());
+        Files.write(testVehiclesFile, "test vehicle data".getBytes());
         Files.write(testEntitiesFile, "{\"trip1\": {\"data\": \"value\"}}".getBytes());
         Files.write(testSiriLiteFile, "{\"test\": \"data\"}".getBytes());
     }
@@ -47,6 +50,7 @@ class GTFSRTControllerTest {
         // Cleanup test files
         Files.deleteIfExists(testAlertsFile);
         Files.deleteIfExists(testTripsFile);
+        Files.deleteIfExists(testVehiclesFile);
         Files.deleteIfExists(testEntitiesFile);
         Files.deleteIfExists(testSiriLiteFile);
     }
@@ -74,6 +78,24 @@ class GTFSRTControllerTest {
         Files.delete(testAlertsFile);
         
         ResponseEntity<byte[]> response = controller.getGtfsRtAlertFile();
+        
+        assertEquals(HttpStatus.NOT_FOUND, response.getStatusCode());
+    }
+
+    @Test
+    void testGetGtfsRtVehicleFileExists() throws Exception {
+        ResponseEntity<byte[]> response = controller.getGtfsRtVehicleFile();
+        
+        assertEquals(HttpStatus.OK, response.getStatusCode());
+        assertNotNull(response.getBody());
+        assertTrue(response.getBody().length > 0);
+    }
+
+    @Test
+    void testGetGtfsRtVehicleFileNotFound() throws Exception {
+        Files.delete(testVehiclesFile);
+        
+        ResponseEntity<byte[]> response = controller.getGtfsRtVehicleFile();
         
         assertEquals(HttpStatus.NOT_FOUND, response.getStatusCode());
     }
