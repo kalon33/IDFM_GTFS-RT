@@ -122,9 +122,9 @@ public class VehiclePositionGenerator {
         GtfsRealtime.VehiclePosition.Builder builder = GtfsRealtime.VehiclePosition.newBuilder()
                 .setTrip(tripDescriptor)
                 .setPosition(GtfsRealtime.Position.newBuilder()
-                        .setLatitude(position.lat())
-                        .setLongitude(position.lon())
-                        .setBearing(position.bearing()))
+                        .setLatitude((float) position.lat())
+                        .setLongitude((float) position.lon())
+                        .setBearing((float) position.bearing()))
                 .setTimestamp(nowEpochSecond)
                 .setCurrentStopSequence(segment.to().stopSequence())
                 .setStopId(segment.to().stopId());

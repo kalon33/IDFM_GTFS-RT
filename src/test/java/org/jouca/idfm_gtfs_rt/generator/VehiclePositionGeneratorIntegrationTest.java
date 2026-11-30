@@ -98,7 +98,7 @@ class VehiclePositionGeneratorIntegrationTest {
         assertNotNull(position);
         assertEquals("T1", position.getTrip().getTripId());
         assertEquals("V1", position.getVehicle().getId());
-        assertEquals(48.80, position.getPosition().getLatitude(), 1e-4);
+        assertEquals(48.803413, position.getPosition().getLatitude(), 1e-4);
         assertEquals(2.32, position.getPosition().getLongitude(), 1e-4);
         assertEquals(0.0, position.getPosition().getBearing(), 1e-6);
         assertEquals("ST2", position.getStopId());

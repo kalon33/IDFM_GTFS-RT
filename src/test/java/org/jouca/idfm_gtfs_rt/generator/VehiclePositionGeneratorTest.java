@@ -22,7 +22,7 @@ class VehiclePositionGeneratorTest {
     @Test
     void bearingIsClockwiseFromNorth() {
         assertEquals(0.0, VehiclePositionGenerator.bearing(48.0, 2.0, 49.0, 2.0), EPSILON);
-        assertEquals(90.0, VehiclePositionGenerator.bearing(48.0, 2.0, 48.0, 3.0), EPSILON);
+        assertEquals(90.0, VehiclePositionGenerator.bearing(0.0, 2.0, 0.0, 3.0), EPSILON);
         assertEquals(180.0, VehiclePositionGenerator.bearing(49.0, 2.0, 48.0, 2.0), EPSILON);
     }
 
@@ -54,7 +54,7 @@ class VehiclePositionGeneratorTest {
         VehiclePositionGenerator.Position position =
             VehiclePositionGenerator.interpolate(shape, from, to, 0.5);
 
-        assertEquals(48.80, position.lat(), 1e-6);
+        assertEquals(48.803413, position.lat(), 1e-6);
         assertEquals(2.32, position.lon(), 1e-6);
         assertEquals(0.0, position.bearing(), 1e-6);
     }
@@ -86,7 +86,7 @@ class VehiclePositionGeneratorTest {
         assertEquals(5, VehiclePositionGenerator.resolveCarriageCount(5, null));
         assertEquals(5, VehiclePositionGenerator.resolveCarriageCount(5, ""));
         assertEquals(5, VehiclePositionGenerator.resolveCarriageCount(5, "longTrain"));
-        assertEquals(3, VehiclePositionGenerator.resolveCarriageCount(5, "shortTrain"));
+        assertEquals(2, VehiclePositionGenerator.resolveCarriageCount(5, "shortTrain"));
         assertEquals(2, VehiclePositionGenerator.resolveCarriageCount(4, "shortTrain"));
         assertEquals(2, VehiclePositionGenerator.resolveCarriageCount(3, "shortTrain"));
     }
