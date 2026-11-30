@@ -1489,6 +1489,7 @@ public class TripUpdateGenerator {
             return lastStopPassed || stale;
         });
         vehicleToTrip.entrySet().removeIf(e -> !tripStates.containsKey(e.getValue()));
+        tripVehicleFeatures.keySet().retainAll(tripStates.keySet());
 
         // Blacklisted trips: expire if last stop has passed OR no successful update for
         // 10 min
@@ -1684,6 +1685,8 @@ public class TripUpdateGenerator {
         String serviceDate = determineServiceDateFromTrip(tripId);
         TripFinder.TripMeta tripMeta = TripFinder.getTripMeta(tripId, serviceDate);
 
+        recordVehicleFeature(tripId, p.entity());
+
         TripState state = updateTripState(tripId, p.vehicleId(), tripMeta);
 
         GtfsRealtime.FeedEntity feedEntity = buildFeedEntity(tripId, state, tripMeta,
@@ -1694,6 +1697,37 @@ public class TripUpdateGenerator {
             entitiesTrips.put(tripId, p.entity());
         }
         return new IndexedEntity(p.index(), feedEntity);
+    }
+
+    /**
+     * Latest SIRI-Lite {@code VehicleFeatureRef} values (e.g. "longTrain", "shortTrain") per
+     * matched GTFS trip ID. This is the only per-journey train-composition signal in the
+     * IDFM real-time feeds; the vehicle positions feed uses it to publish the actual train
+     * length through {@code multi_carriage_details}.
+     */
+    public static final Map<String, String> tripVehicleFeatures = new ConcurrentHashMap<>();
+
+    /**
+     * Records the SIRI-Lite {@code VehicleFeatureRef} values of a journey against its GTFS
+     * trip. An entity without features removes any previously recorded entry so the map
+     * always reflects the latest cycle's data.
+     */
+    private static void recordVehicleFeature(String tripId, JsonNode entity) {
+        String features = "";
+        JsonNode featureRefs = entity == null ? null : entity.get("VehicleFeatureRef");
+        if (featureRefs != null && featureRefs.isArray()) {
+            List<String> values = new ArrayList<>();
+            for (JsonNode featureRef : featureRefs) {
+                String value = featureRef.path(FIELD_VALUE).asText(null);
+                if (value != null && !value.isBlank()) values.add(value);
+            }
+            features = String.join(",", values);
+        }
+        if (features.isBlank()) {
+            tripVehicleFeatures.remove(tripId);
+        } else {
+            tripVehicleFeatures.put(tripId, features);
+        }
     }
 
     /**

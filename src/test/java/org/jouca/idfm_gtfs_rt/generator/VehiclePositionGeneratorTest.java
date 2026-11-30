@@ -80,6 +80,18 @@ class VehiclePositionGeneratorTest {
     }
 
     @Test
+    void resolvesCarriageCountFromReferentialAndLiveFeature() {
+        assertEquals(0, VehiclePositionGenerator.resolveCarriageCount(0, null));
+        assertEquals(0, VehiclePositionGenerator.resolveCarriageCount(0, "shortTrain"));
+        assertEquals(5, VehiclePositionGenerator.resolveCarriageCount(5, null));
+        assertEquals(5, VehiclePositionGenerator.resolveCarriageCount(5, ""));
+        assertEquals(5, VehiclePositionGenerator.resolveCarriageCount(5, "longTrain"));
+        assertEquals(3, VehiclePositionGenerator.resolveCarriageCount(5, "shortTrain"));
+        assertEquals(2, VehiclePositionGenerator.resolveCarriageCount(4, "shortTrain"));
+        assertEquals(2, VehiclePositionGenerator.resolveCarriageCount(3, "shortTrain"));
+    }
+
+    @Test
     void fallsBackToStraightLineWhenShapeIsUnusable() {
         List<ShapePoint> shape = List.of(new ShapePoint(0.0, 0.0));
         StopLocation from = new StopLocation("IDFM:1", "A", 48.80, 2.30);

@@ -145,7 +145,9 @@ public class VehiclePositionGenerator {
         String routeId = tripDescriptor.getRouteId();
         String routeShortName = routeId.isEmpty() ? null : TripFinder.getRouteShortName(routeId);
         if (routeShortName != null) {
-            int carriageCount = referential.carriageCount(routeShortName);
+            int carriageCount = resolveCarriageCount(
+                    referential.carriageCount(routeShortName),
+                    TripUpdateGenerator.tripVehicleFeatures.get(tripId));
             if (carriageCount >= 2) {
                 for (int i = 1; i <= carriageCount; i++) {
                     builder.addMultiCarriageDetails(GtfsRealtime.VehiclePosition.CarriageDetails.newBuilder()
@@ -266,6 +268,22 @@ public class VehiclePositionGenerator {
             }
         }
         return bestIndex;
+    }
+
+    /**
+     * Resolves the carriage count (train length in carriages) of a vehicle: the line's
+     * count from the {@code positionnement-dans-la-rame} referential, halved (minimum 2)
+     * when the real-time SIRI-Lite journey reports a short train through its
+     * {@code VehicleFeatureRef} ("shortTrain" / "longTrain"). Returns 0 when the
+     * referential does not document the line, whatever the feature: a short train of an
+     * unknown length is still unknown.
+     */
+    static int resolveCarriageCount(int referentialCount, String vehicleFeature) {
+        if (referentialCount <= 0) return 0;
+        if (vehicleFeature != null && vehicleFeature.contains("shortTrain")) {
+            return Math.max(2, referentialCount / 2);
+        }
+        return referentialCount;
     }
 
     /** Great-circle distance in meters between two WGS84 points. */
