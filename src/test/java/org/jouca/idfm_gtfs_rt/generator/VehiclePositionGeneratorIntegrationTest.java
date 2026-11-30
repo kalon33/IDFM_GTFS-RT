@@ -162,6 +162,25 @@ class VehiclePositionGeneratorIntegrationTest {
     }
 
     @Test
+    void returnsNullWhenStopsAreUnknownToStaticGtfs() {
+        GtfsRealtime.TripUpdate tripUpdate = GtfsRealtime.TripUpdate.newBuilder()
+                .setTrip(GtfsRealtime.TripDescriptor.newBuilder()
+                        .setTripId("T1")
+                        .setRouteId("R1"))
+                .addStopTimeUpdate(GtfsRealtime.TripUpdate.StopTimeUpdate.newBuilder()
+                        .setStopSequence(1)
+                        .setStopId("unknown-stop-a")
+                        .setArrival(GtfsRealtime.TripUpdate.StopTimeEvent.newBuilder().setTime(NOW - 60)))
+                .addStopTimeUpdate(GtfsRealtime.TripUpdate.StopTimeUpdate.newBuilder()
+                        .setStopSequence(2)
+                        .setStopId("unknown-stop-b")
+                        .setArrival(GtfsRealtime.TripUpdate.StopTimeEvent.newBuilder().setTime(NOW + 60)))
+                .build();
+
+        assertNull(generator.buildVehiclePosition(tripUpdate, referential(), NOW));
+    }
+
+    @Test
     void returnsNullForFinishedOrUnknownTrips() {
         assertNull(generator.buildVehiclePosition(
                 tripUpdate(NOW - 120, NOW - 60), referential(), NOW));
